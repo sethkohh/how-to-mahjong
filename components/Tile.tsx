@@ -1,32 +1,88 @@
 import type { Bonus, Tile as TileCode } from "@/lib/mahjong";
 
-const INK = { red: "#c8202f", green: "#0f7a4d", blue: "#1b4b91", dark: "#23272f" };
-const NUM = "一二三四五六七八九";
+const INK = { red: "#c8202f", green: "#0f7a4d", blue: "#1b4b91", };
+const NUM = "一二三四伍六七八九";
 const HONOUR: Record<string, [string, string]> = {
-  E: ["東", INK.dark], S: ["南", INK.dark], W: ["西", INK.dark], N: ["北", INK.dark],
+  E: ["東", INK.blue], S: ["南", INK.blue], W: ["西", INK.blue], N: ["北", INK.blue],
   Z: ["中", INK.red], F: ["發", INK.green],
 };
 const WINDS: Record<string, string> = { E: "East wind", S: "South wind", W: "West wind", N: "North wind", Z: "Red dragon", F: "Green dragon", B: "White dragon" };
 const SUITS: Record<string, string> = { m: "characters", p: "dots", s: "bamboo" };
 
-const [L, M, R] = [17, 30, 43];
-const SPOTS: Record<number, [number, number][]> = {
-  1: [[M, 42]],
-  2: [[M, 26], [M, 58]],
-  3: [[L, 24], [M, 42], [R, 60]],
-  4: [[L, 27], [R, 27], [L, 58], [R, 58]],
-  5: [[L, 25], [R, 25], [M, 42], [L, 60], [R, 60]],
-  6: [[L, 23], [R, 23], [L, 42], [R, 42], [L, 62], [R, 62]],
-  7: [[16, 18], [M, 24], [44, 30], [20, 48], [40, 48], [20, 65], [40, 65]],
-  8: [[20, 17], [40, 17], [20, 34], [40, 34], [20, 51], [40, 51], [20, 68], [40, 68]],
-  9: [[L, 22], [M, 22], [R, 22], [L, 42], [M, 42], [R, 42], [L, 62], [M, 62], [R, 62]],
+type Ink = keyof typeof INK;
+const grid = (xs: number[], ys: number[]) => ys.flatMap((y) => xs.map((x) => [x, y] as const));
+const ink = (colour: Ink, spots: readonly (readonly [number, number])[]) => spots.map(([x, y]) => ({ x, y, colour }));
+
+// Layouts and colours follow the sets most Singaporeans grew up with.
+const DOTS: Record<number, { r: number; spots: { x: number; y: number; colour: Ink }[] }> = {
+  2: { r: 12, spots: [...ink("green", [[30, 24]]), ...ink("blue", [[30, 57]])] },
+  3: { r: 10, spots: [...ink("green", [[16, 20]]), ...ink("red", [[30, 40]]), ...ink("blue", [[44, 60]])] },
+  4: { r: 9.5, spots: [...ink("blue", [[17, 25], [43, 56]]), ...ink("green", [[43, 25], [17, 56]])] },
+  5: { r: 9, spots: [...ink("blue", [[16, 20], [44, 60]]), ...ink("red", [[30, 40]]), ...ink("green", [[44, 20], [16, 60]])] },
+  6: { r: 8.5, spots: [...ink("green", grid([19, 41], [18])), ...ink("red", grid([19, 41], [44, 64]))] },
+  7: { r: 8, spots: [...ink("green", [[13, 13], [30, 20], [47, 27]]), ...ink("red", grid([20, 40], [46, 65]))] },
+  8: { r: 7.8, spots: ink("blue", grid([20, 40], [14, 31.5, 49, 66.5])) },
+  9: { r: 7.8, spots: [...ink("blue", grid([13, 30, 47], [18])), ...ink("red", grid([13, 30, 47], [40])), ...ink("green", grid([13, 30, 47], [62]))] },
 };
+
+type Stick = { x: number; y: number; colour: Ink; turn?: number };
+const BAMBOO: Record<number, { length: number; sticks: Stick[] }> = {
+  2: { length: 26, sticks: ink("green", grid([30], [24, 56])) },
+  3: { length: 26, sticks: ink("green", [[30, 24], [16, 56], [44, 56]]) },
+  4: { length: 26, sticks: ink("green", grid([17, 43], [24, 56])) },
+  5: { length: 26, sticks: [...ink("green", grid([13, 47], [24, 56])), ...ink("red", [[30, 40]])] },
+  6: { length: 26, sticks: ink("green", grid([13, 30, 47], [24, 56])) },
+  7: { length: 19, sticks: [...ink("red", [[30, 15]]), ...ink("green", grid([13, 47], [40, 64])), ...ink("blue", grid([30], [40, 64]))] },
+  8: {
+    length: 25,
+    sticks: [
+      ...ink("green", grid([10, 50], [23, 58])),
+      { x: 22, y: 23, colour: "green", turn: 31 }, { x: 38, y: 23, colour: "green", turn: -31 },
+      { x: 22, y: 58, colour: "green", turn: -31 }, { x: 38, y: 58, colour: "green", turn: 31 },
+    ],
+  },
+  9: { length: 19, sticks: [...ink("green", grid([13, 47], [16, 40, 64])), ...ink("red", grid([30], [16, 40, 64]))] },
+};
+
+function StickMark({ x, y, colour, turn = 0, length }: Stick & { length: number }) {
+  const half = length / 2;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`} strokeLinecap="round">
+      {[-1, 1].map((end) => (
+        <g key={end}>
+          <path d={`M0 ${end * 2.5}V${end * (half - 3.5)}`} stroke={INK[colour]} strokeWidth="7" />
+          <path d={`M0 ${end * 4.5}V${end * (half - 4)}`} stroke="#fffdf5" strokeWidth="1.4" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Rings({ x, y, r, colour }: { x: number; y: number; r: number; colour: Ink }) {
+  return (
+    <g fill="none" stroke="#fffdf5" strokeWidth={r * 0.16}>
+      <circle cx={x} cy={y} r={r} fill={INK[colour]} stroke="none" />
+      <circle cx={x} cy={y} r={r * 0.68} />
+      <circle cx={x} cy={y} r={r * 0.32} />
+    </g>
+  );
+}
+
+function OneDot() {
+  return (
+    <g fill="none">
+      <circle cx="30" cy="40" r="22" stroke={INK.blue} strokeWidth="2.5" />
+      <circle cx="30" cy="40" r="17" stroke={INK.green} strokeWidth="5" strokeDasharray="5 2" />
+      <circle cx="30" cy="40" r="11" fill={INK.red} />
+      <path d="M24 36h12M24 44h12M30 33v14" stroke="#fffdf5" strokeWidth="1.6" />
+    </g>
+  );
+}
 
 /** 1 bamboo, drawn like the bird on common Singapore sets. */
 function Bird() {
   return (
     <g strokeLinecap="round" strokeLinejoin="round" fill="none" strokeWidth="1.8">
-      <path d="M9 11l3-2v17" stroke={INK.blue} strokeWidth="3" />
       <g stroke={INK.red}>
         <path d="M26 40 Q29 55 45 71 Q39 53 38 39Z" fill={INK.red} />
         <path d="M22 41 Q23 49 28 56 M42 38 Q42 44 46 49" strokeWidth="2.4" />
@@ -47,13 +103,17 @@ function Bird() {
 }
 
 function Face({ code }: { code: TileCode }) {
-  if (code === "B") return <rect x="14" y="16" width="32" height="48" rx="3" fill="none" stroke={INK.blue} strokeWidth="5" />;
+  if (code === "B") return (
+    <g fill="none">
+      <rect x="13" y="14" width="34" height="52" rx="4" stroke={INK.blue} strokeWidth="4" />
+      <rect x="19" y="20" width="22" height="40" rx="5" stroke={INK.green} strokeWidth="2" />
+    </g>
+  );
   if (HONOUR[code]) {
     const [char, fill] = HONOUR[code];
     return <text x="30" y="42" fontSize="40" fontWeight="700" fill={fill} textAnchor="middle" dominantBaseline="central">{char}</text>;
   }
   const n = Number(code[0]);
-  const spots = SPOTS[n];
   if (code[1] === "m") return (
     <>
       <text x="30" y="25" fontSize="26" fontWeight="700" fill={INK.blue} textAnchor="middle" dominantBaseline="central">{NUM[n - 1]}</text>
@@ -61,24 +121,9 @@ function Face({ code }: { code: TileCode }) {
     </>
   );
   if (code === "1s") return <Bird />;
-  if (code[1] === "s") {
-    const h = n >= 7 ? 14 : 17;
-    return spots.map(([x, y], i) => (
-      <g key={i} fill={(n === 5 && i === 2) || (n === 7 && i < 1) || (n === 9 && i % 3 === 1) ? INK.red : INK.green}>
-        <rect x={x - 3.5} y={y - h / 2} width="7" height={h} rx="3" />
-        <rect x={x - 4.5} y={y - 1.5} width="9" height="3" rx="1.5" />
-      </g>
-    ));
-  }
-  const r = n === 1 ? 18 : n === 2 ? 11 : n <= 5 ? 9.5 : n === 6 ? 8.5 : n === 9 ? 6.3 : 7.2;
-  const colour = (i: number) => (n === 1 || (n === 5 && i === 2) || (n === 9 && i >= 3 && i < 6) ? INK.red : i % 2 ? INK.green : INK.blue);
-  return spots.map(([x, y], i) => (
-    <g key={i}>
-      <circle cx={x} cy={y} r={r} fill={colour(i)} />
-      <circle cx={x} cy={y} r={r * 0.6} fill="none" stroke="#fffdf5" strokeWidth={r * 0.18} />
-      <circle cx={x} cy={y} r={r * 0.22} fill="#fffdf5" />
-    </g>
-  ));
+  if (code[1] === "s") return BAMBOO[n].sticks.map((stick, i) => <StickMark key={i} {...stick} length={BAMBOO[n].length} />);
+  if (n === 1) return <OneDot />;
+  return DOTS[n].spots.map((spot, i) => <Rings key={i} {...spot} r={DOTS[n].r} />);
 }
 
 export const tileName = (code: TileCode) => WINDS[code] ?? `${code[0]} of ${SUITS[code[1]]}`;
@@ -102,7 +147,7 @@ export function BonusTile({ bonus, className = "" }: { bonus: Bonus; className?:
       <text x="30" y={isAnimal ? 43 : 50} fontSize="34" textAnchor="middle" dominantBaseline="central">
         {isAnimal ? ANIMAL[bonus.animal] : FLOWER[bonus.flower - 1]}
       </text>
-      {!isAnimal && <text x="30" y="19" fontSize="22" fontWeight="800" fill={INK.red} textAnchor="middle" dominantBaseline="central">{bonus.flower}</text>}
+      {!isAnimal && <text x="30" y="18" fontSize="19" fontWeight="800" fill={INK.red} textAnchor="middle" dominantBaseline="central">{bonus.flower} {"春夏秋冬"[bonus.flower - 1]}</text>}
     </svg>
   );
 }
