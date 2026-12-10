@@ -159,7 +159,7 @@ function Finish({ lesson, correct, next, onNext, onHome }: { lesson: Lesson; cor
     <div className="flex min-h-dvh flex-col justify-center gap-7 py-8">
       <div className="pop text-center">
         <p className="text-8xl font-extrabold text-gold">{correct}/{total}</p>
-        <h2 className="mt-2 text-3xl font-extrabold">{lesson.title}: done!</h2>
+        <h2 className="mt-2 text-3xl font-extrabold">Lesson done!</h2>
       </div>
       <AhMa>{ratio === 1 ? "Perfect. Finally, somebody to inherit my mahjong set." : ratio >= 0.6 ? "Not bad. Can join, but bring your own money." : "Aiyo. You pour the tea first, then try again."}</AhMa>
       <div className="grid gap-3">

@@ -51,5 +51,5 @@ button:focus-visible { outline: 4px solid var(--color-gold); outline-offset: 3px
   .deal { animation: deal 420ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
   .live { animation: pulse 1.4s infinite; }
 }
-@keyframes pop { from { opacity: 0; transform: translateY(14px); } }
-@keyframes deal { from { opacity: 0; transform: translateY(-60px) rotate(-14deg); } }
+@keyframes pop { from { transform: translateY(14px); } }
+@keyframes deal { from { transform: translateY(-60px) rotate(-14deg); } }
