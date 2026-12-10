@@ -221,8 +221,7 @@ function Finish({ lesson, correct, next, onNext, onHome }: { lesson: Lesson; cor
 
 const HERO = ["1m", "2m", "3m", "5p", "5p", "5p", "Z", "Z", "Z"];
 
-function Home({ done, scores, players, onPick }: { done: string[]; scores: Record<string, Score>; players: number; onPick: (l: Lesson) => void }) {
-  const total = Object.values(scores).reduce((a, s) => ({ answers: a.answers + s.answers, correct: a.correct + s.correct }), { answers: 0, correct: 0 });
+function Home({ done, onPick }: { done: string[]; onPick: (l: Lesson) => void }) {
   const upNext = LESSONS.find((l) => !done.includes(l.id)) ?? LESSONS[0];
   return (
     <div className="space-y-8 py-8">
@@ -241,11 +240,6 @@ function Home({ done, scores, players, onPick }: { done: string[]; scores: Recor
           </div>
         )}
         <button className="btn btn-red" onClick={() => onPick(upNext)}>{done.length === 0 ? "Teach me, Ah Ma" : done.length < LESSONS.length ? `Continue: ${upNext.title}` : "Start again"}</button>
-        {total.answers > 0 && (
-          <p className="text-center text-lg">
-            <span className="live" aria-hidden /> Live: <b>{total.answers.toLocaleString()}</b> answers{players > 1 && <> from <b>{players}</b>+ players</>}, <b>{percent(total)}%</b> correct
-          </p>
-        )}
       </header>
       <ol className="space-y-3">
         {LESSONS.map((l, i) => (
@@ -275,7 +269,7 @@ type Screen = { at: "home" } | { at: "play"; lesson: Lesson } | { at: "finish"; 
 export default function Game() {
   const [screen, setScreen] = useState<Screen>({ at: "home" });
   const [done, setDone] = useState<string[]>([]);
-  const { scores, players, record } = useRoom();
+  const { scores, record } = useRoom();
 
   useEffect(() => { setDone(JSON.parse(localStorage.getItem("done") ?? "[]")); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [screen]);
@@ -289,7 +283,7 @@ export default function Game() {
     setScreen({ at: "finish", lesson, correct });
   };
 
-  if (screen.at === "home") return <Home done={done} scores={scores} players={players} onPick={play} />;
+  if (screen.at === "home") return <Home done={done} onPick={play} />;
   const { lesson } = screen;
   if (screen.at === "play") return <Play key={lesson.id} lesson={lesson} scores={scores} record={record} onDone={(n) => finish(lesson, n)} onQuit={home} />;
   const next = LESSONS[LESSONS.indexOf(lesson) + 1];

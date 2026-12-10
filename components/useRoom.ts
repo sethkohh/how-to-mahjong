@@ -17,13 +17,11 @@ export function playerId() {
 /** Live scores for the whole room. Stays empty if Supabase is unreachable, and lessons still work. */
 export function useRoom() {
   const [scores, setScores] = useState<Record<string, Score>>({});
-  const [players, setPlayers] = useState(0);
 
   useEffect(() => {
     supabase.from("question_stats").select("*").then(({ data }) => {
       if (data) setScores(Object.fromEntries(data.map((r) => [r.question_id, { answers: r.answers, correct: r.correct }])));
     });
-    supabase.from("room_stats").select("players").single().then(({ data }) => data && setPlayers(data.players));
     const channel = supabase
       .channel("attempts")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "attempts" }, ({ new: row }) =>
@@ -37,5 +35,5 @@ export function useRoom() {
   const record = (question_id: string, correct: boolean) =>
     void supabase.from("attempts").insert({ player_id: playerId(), question_id, correct }).then(() => {});
 
-  return { scores, players, record };
+  return { scores, record };
 }
