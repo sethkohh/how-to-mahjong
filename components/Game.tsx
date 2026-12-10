@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { judge, WIND_NAME, type Hand } from "@/lib/mahjong";
 import { LESSONS, PRAISES, ROASTS, type Groups, type Lesson, type Question } from "@/lib/lessons";
+import { Leaderboard } from "./Leaderboard";
 import { BonusTile, Tile } from "./Tile";
 import { useRoom, type Score } from "./useRoom";
 
@@ -73,12 +74,19 @@ function Feedback({ q, right, line, score, onNext }: { q: Question; right: boole
   );
 }
 
+type Progress = Record<string, { at: number; correct: number } | undefined>;
+const readProgress = (): Progress => JSON.parse(localStorage.getItem("progress") ?? "{}");
+const saveProgress = (lessonId: string, value: Progress[string]) =>
+  localStorage.setItem("progress", JSON.stringify({ ...readProgress(), [lessonId]: value }));
+
 function Play({ lesson, scores, record, onDone, onQuit }: {
   lesson: Lesson; scores: Record<string, Score>;
   record: (id: string, ok: boolean) => void; onDone: (correct: number) => void; onQuit: () => void;
 }) {
-  const [at, setAt] = useState(0);
-  const [correct, setCorrect] = useState(0);
+  // Only mounted after a tap, so localStorage is always available here.
+  const [saved] = useState(() => readProgress()[lesson.id]);
+  const [at, setAt] = useState(saved?.at ?? 0);
+  const [correct, setCorrect] = useState(saved?.correct ?? 0);
   const [result, setResult] = useState<{ right: boolean; line: string } | null>(null);
   const step = lesson.steps[at];
 
@@ -89,7 +97,11 @@ function Play({ lesson, scores, record, onDone, onQuit }: {
     setResult({ right, line: anyOf(right ? PRAISES : ROASTS) });
   };
   const next = () => {
-    if (at + 1 === lesson.steps.length) return onDone(correct);
+    if (at + 1 === lesson.steps.length) {
+      saveProgress(lesson.id, undefined);
+      return onDone(correct);
+    }
+    saveProgress(lesson.id, { at: at + 1, correct });
     setAt(at + 1);
     setResult(null);
     window.scrollTo(0, 0);
@@ -185,6 +197,14 @@ function Home({ done, scores, players, onPick }: { done: string[]; scores: Recor
           {HERO.map((t, i) => <div key={i} className="deal" style={{ animationDelay: `${i * 70}ms` }}><Tile code={t} className="w-full" /></div>)}
         </div>
         <AhMa>Come, Ah Ma teach you how to win. Three minutes only. Don&apos;t embarrass me.</AhMa>
+        {done.length > 0 && (
+          <div className="flex items-center gap-3">
+            <div className="h-4 flex-1 overflow-hidden rounded-full bg-black/25">
+              <div className="h-full rounded-full bg-gold" style={{ width: `${(100 * done.length) / LESSONS.length}%` }} />
+            </div>
+            <b>{done.length} of {LESSONS.length} lessons</b>
+          </div>
+        )}
         <button className="btn btn-red" onClick={() => onPick(upNext)}>{done.length ? `Continue: ${upNext.title}` : "Teach me, Ah Ma"}</button>
         {total.answers > 0 && (
           <p className="text-center text-lg">
@@ -192,6 +212,7 @@ function Home({ done, scores, players, onPick }: { done: string[]; scores: Recor
           </p>
         )}
       </header>
+      <Leaderboard />
       <ol className="space-y-3">
         {LESSONS.map((l) => (
           <li key={l.id}>
