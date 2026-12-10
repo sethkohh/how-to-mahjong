@@ -217,8 +217,8 @@ export default function Game() {
   const [done, setDone] = useState<string[]>([]);
   const { scores, players, record } = useRoom();
 
-  useEffect(() => setDone(JSON.parse(localStorage.getItem("done") ?? "[]")), []);
-  useEffect(() => window.scrollTo(0, 0), [screen]);
+  useEffect(() => { setDone(JSON.parse(localStorage.getItem("done") ?? "[]")); }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [screen]);
 
   const home = () => setScreen({ at: "home" });
   const play = (lesson: Lesson) => setScreen({ at: "play", lesson });
