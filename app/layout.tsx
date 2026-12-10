@@ -1,29 +1,19 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Baloo_2 } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const baloo = Baloo_2({ variable: "--font-baloo", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "How to Mahjong",
-  description: "Ah Ma teaches you Singapore mahjong, one tiny lesson at a time.",
+  description: "Can hu or not? Ah Ma teaches you Singapore mahjong in 3 minutes, and roasts you when you're wrong.",
 };
+export const viewport: Viewport = { themeColor: "#0b5d4b" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${baloo.variable} antialiased`}>
+      <body>{children}</body>
     </html>
   );
 }
