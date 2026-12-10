@@ -22,6 +22,30 @@ const SPOTS: Record<number, [number, number][]> = {
   9: [[L, 22], [M, 22], [R, 22], [L, 42], [M, 42], [R, 42], [L, 62], [M, 62], [R, 62]],
 };
 
+/** 1 bamboo, drawn like the bird on common Singapore sets. */
+function Bird() {
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round" fill="none" strokeWidth="1.8">
+      <path d="M9 11l3-2v17" stroke={INK.blue} strokeWidth="3" />
+      <g stroke={INK.red}>
+        <path d="M26 40 Q29 55 45 71 Q39 53 38 39Z" fill={INK.red} />
+        <path d="M22 41 Q23 49 28 56 M42 38 Q42 44 46 49" strokeWidth="2.4" />
+      </g>
+      <path d="M22 40 Q20 24 28 17 Q37 13 39 22 Q42 31 39 38Z" fill="#e9eef2" stroke={INK.green} />
+      <path d="M38 27 L51 20 Q48 31 39 36" fill="#fffdf5" stroke={INK.green} strokeWidth="2.4" />
+      <path d="M28 31v4M31 31v5M34 30v5M37 30v4" stroke={INK.green} strokeWidth="1.5" />
+      <path d="M25 19 Q17 22 20 32 L24 43 Q27 34 26 24Z" fill={INK.blue} stroke={INK.blue} />
+      <path d="M28 15 L31 9 L50 8 L34 14Z" fill={INK.red} stroke={INK.red} strokeWidth="1" />
+      <path d="M27 18 L22 20 L27 22Z" fill={INK.red} stroke={INK.red} strokeWidth="1" />
+      <circle cx="32" cy="20" r="2.6" fill="#fffdf5" stroke={INK.blue} strokeWidth="1.6" />
+      <path d="M13 43 L27 41" stroke={INK.green} strokeWidth="2.4" />
+      <path d="M13 43 L6 39 L7 46Z" fill={INK.green} stroke={INK.green} />
+      <path d="M27 41 L48 38" stroke={INK.blue} strokeWidth="2.4" />
+      <path d="M48 38 L55 34 L55 41Z" fill={INK.blue} stroke={INK.blue} />
+    </g>
+  );
+}
+
 function Face({ code }: { code: TileCode }) {
   if (code === "B") return <rect x="14" y="16" width="32" height="48" rx="3" fill="none" stroke={INK.blue} strokeWidth="5" />;
   if (HONOUR[code]) {
@@ -36,9 +60,9 @@ function Face({ code }: { code: TileCode }) {
       <text x="30" y="56" fontSize="30" fontWeight="700" fill={INK.red} textAnchor="middle" dominantBaseline="central">萬</text>
     </>
   );
-  if (code === "1s") return <text x="30" y="43" fontSize="38" textAnchor="middle" dominantBaseline="central">🦚</text>;
+  if (code === "1s") return <Bird />;
   if (code[1] === "s") {
-    const h = n >= 7 ? 14 : n === 1 ? 40 : 17;
+    const h = n >= 7 ? 14 : 17;
     return spots.map(([x, y], i) => (
       <g key={i} fill={(n === 5 && i === 2) || (n === 7 && i < 1) || (n === 9 && i % 3 === 1) ? INK.red : INK.green}>
         <rect x={x - 3.5} y={y - h / 2} width="7" height={h} rx="3" />

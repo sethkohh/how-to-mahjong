@@ -20,10 +20,11 @@ function AhMa({ children }: { children: React.ReactNode }) {
 }
 
 function TileGroups({ groups }: { groups: Groups }) {
+  const size = groups.flat().length === 1 ? "w-32" : "w-12";
   return (
     <div className="flex flex-wrap justify-center gap-x-4 gap-y-3">
       {groups.map((group, i) => (
-        <div key={i} className="flex gap-1">{group.map((t, j) => <Tile key={j} code={t} className="w-12" />)}</div>
+        <div key={i} className="flex gap-1">{group.map((t, j) => <Tile key={j} code={t} className={size} />)}</div>
       ))}
     </div>
   );
