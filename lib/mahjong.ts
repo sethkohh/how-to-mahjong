@@ -22,8 +22,8 @@ export type Verdict =
   | { canHu: false; why: "no-tai"; shape: Shape }
   | { canHu: false; why: "not-complete" };
 
-export const WIND_NAME: Record<Wind, string> = { E: "East", S: "South", W: "West", N: "North" };
-const WINDS: Wind[] = ["E", "S", "W", "N"];
+export const WIND_NAME: Record<Wind, string> = { E: "Dong", S: "Nan", W: "Xi", N: "Bei" };
+export const WINDS: Wind[] = ["E", "S", "W", "N"];
 const DRAGON_NAME: Record<string, string> = { Z: "Hong Zhong", F: "Fa Cai", B: "Bai Ban" };
 
 export const isSuited = (t: Tile) => t.length === 2;
