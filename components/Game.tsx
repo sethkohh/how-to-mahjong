@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { judge, WIND_NAME, WINDS, type Hand, type Tile as TileCode } from "@/lib/mahjong";
 import { LESSONS, PRAISES, ROASTS, type Groups, type Lesson, type Question } from "@/lib/lessons";
+import { CERTS, earnedCerts, lessonsLeft, type Cert } from "@/lib/certs";
+import { Certificate } from "./Certificate";
 import { Leaderboard } from "./Leaderboard";
 import { BonusTile, Tile } from "./Tile";
 import { useRoom, type Score } from "./useRoom";
@@ -212,7 +214,7 @@ function Play({ lesson, scores, record, onDone, onQuit }: {
   );
 }
 
-function Finish({ lesson, correct, next, onNext, onHome }: { lesson: Lesson; correct: number; next?: Lesson; onNext: () => void; onHome: () => void }) {
+function Finish({ lesson, correct, cert, next, onCert, onNext, onHome }: { lesson: Lesson; correct: number; cert?: Cert; next?: Lesson; onCert: (c: Cert) => void; onNext: () => void; onHome: () => void }) {
   const [copied, setCopied] = useState(false);
   const total = lesson.steps.filter((s) => s.kind !== "teach").length;
   const ratio = correct / total;
@@ -231,6 +233,7 @@ function Finish({ lesson, correct, next, onNext, onHome }: { lesson: Lesson; cor
       </div>
       <AhMa>{ratio === 1 ? "Perfect. Finally, somebody to inherit my mahjong set." : ratio >= 0.6 ? "Not bad. Can join, but bring your own money." : "Aiyo. You pour the tea first, then try again."}</AhMa>
       <div className="grid gap-3">
+        {cert && <button className="btn btn-gold" onClick={() => onCert(cert)}>🎓 Collect your {cert.short} cert</button>}
         {!next && <Leaderboard />}
         {next && <button className="btn btn-red" onClick={onNext}>Next: {next.title}</button>}
         <button className="btn btn-plain" onClick={share}>{copied ? "Copied!" : "Challenge a friend"}</button>
@@ -242,7 +245,29 @@ function Finish({ lesson, correct, next, onNext, onHome }: { lesson: Lesson; cor
 
 const HERO = ["1m", "2m", "3m", "5p", "5p", "5p", "Z", "Z", "Z"];
 
-function Home({ done, onPick }: { done: string[]; onPick: (l: Lesson) => void }) {
+function CertLadder({ done, onCert }: { done: string[]; onCert: (c: Cert) => void }) {
+  const earned = earnedCerts(done);
+  return (
+    <section>
+      <h2 className="pb-2 text-3xl font-extrabold text-gold">Your road to PhD</h2>
+      <div className="grid grid-cols-4 gap-2">
+        {CERTS.map((c) => {
+          const got = earned.includes(c);
+          const left = lessonsLeft(c, done);
+          return (
+            <button key={c.short} disabled={!got} onClick={() => onCert(c)} className={`rounded-2xl px-1 py-3 text-center leading-tight ${got ? "bg-gold text-ink" : "bg-black/20"}`}>
+              <span className="block text-4xl" aria-hidden>{got ? "🎓" : "🔒"}</span>
+              <b className="block text-xl">{c.short}</b>
+              <span className="text-base">{got ? "View cert" : left ? `${left} to go` : "Almost"}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Home({ done, onPick, onCert }: { done: string[]; onPick: (l: Lesson) => void; onCert: (c: Cert) => void }) {
   const upNext = LESSONS.find((l) => !done.includes(l.id)) ?? LESSONS[0];
   return (
     <div className="space-y-8 py-8">
@@ -262,6 +287,7 @@ function Home({ done, onPick }: { done: string[]; onPick: (l: Lesson) => void })
         )}
         <button className="btn btn-red" onClick={() => onPick(upNext)}>{done.length === 0 ? "Teach me, Ah Ma" : done.length < LESSONS.length ? `Continue: ${upNext.title}` : "Start again"}</button>
       </header>
+      <CertLadder done={done} onCert={onCert} />
       <ol className="space-y-3">
         {LESSONS.map((l, i) => (
           <li key={l.id}>
@@ -285,7 +311,7 @@ function Home({ done, onPick }: { done: string[]; onPick: (l: Lesson) => void })
   );
 }
 
-type Screen = { at: "home" } | { at: "play"; lesson: Lesson } | { at: "finish"; lesson: Lesson; correct: number };
+type Screen = { at: "home" } | { at: "play"; lesson: Lesson } | { at: "finish"; lesson: Lesson; correct: number } | { at: "cert"; cert: Cert };
 
 export default function Game() {
   const [screen, setScreen] = useState<Screen>({ at: "home" });
@@ -297,6 +323,7 @@ export default function Game() {
 
   const home = () => setScreen({ at: "home" });
   const play = (lesson: Lesson) => setScreen({ at: "play", lesson });
+  const showCert = (cert: Cert) => setScreen({ at: "cert", cert });
   const finish = (lesson: Lesson, correct: number) => {
     const all = [...new Set([...done, lesson.id])];
     localStorage.setItem("done", JSON.stringify(all));
@@ -304,9 +331,13 @@ export default function Game() {
     setScreen({ at: "finish", lesson, correct });
   };
 
-  if (screen.at === "home") return <Home done={done} onPick={play} />;
+  if (screen.at === "home") return <Home done={done} onPick={play} onCert={showCert} />;
+  if (screen.at === "cert") return <Certificate cert={screen.cert} onBack={home} />;
   const { lesson } = screen;
   if (screen.at === "play") return <Play key={lesson.id} lesson={lesson} scores={scores} record={record} onDone={(n) => finish(lesson, n)} onQuit={home} />;
   const next = LESSONS[LESSONS.indexOf(lesson) + 1];
-  return <Finish lesson={lesson} correct={screen.correct} next={next} onNext={() => play(next)} onHome={home} />;
+  // Filling the last gap can unlock several certs at once, so hand over the highest.
+  const earned = earnedCerts(done);
+  const cert = earned.some((c) => c.part === lesson.part) ? earned.at(-1) : undefined;
+  return <Finish lesson={lesson} correct={screen.correct} next={next} cert={cert} onCert={showCert} onNext={() => play(next)} onHome={home} />;
 }
