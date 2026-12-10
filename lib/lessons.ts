@@ -3,10 +3,15 @@ import type { Bonus, Hand, Tile, Wind } from "./mahjong.ts";
 /** Tiles drawn in groups so beginners can see the sets. */
 export type Groups = Tile[][];
 
+/** One player at the table. No tiles means a face-down "?"; an empty list shows just the name. */
+export type Seat = { who: string; note?: string; tiles?: Tile[]; you?: boolean };
+/** Seen from above: you (bottom), right, top, left. Play moves in this order. */
+export type Table = [Seat, Seat, Seat, Seat];
+
 /** With labels, each tile gets a caption underneath. */
-type Teach = { kind: "teach"; title: string; say: string; groups?: Groups; labels?: string[]; bonus?: Bonus[]; seats?: "wind" | "flower" };
+type Teach = { kind: "teach"; title: string; say: string; groups?: Groups; labels?: string[]; bonus?: Bonus[]; seats?: "wind" | "flower"; table?: Table };
 type Choice = {
-  kind: "choice"; id: string; ask: string; groups?: Groups;
+  kind: "choice"; id: string; ask: string; groups?: Groups; table?: Table; reveal?: Table;
   /** A tile option is drawn as a tile; a bonus option as a flower or animal. */
   options: ({ text: string } | { tile: Tile } | { bonus: Bonus })[];
   answer: number; why: string;
@@ -82,9 +87,10 @@ export const LESSONS: Lesson[] = [
     steps: [
       { kind: "teach", title: "Somebody throws your tile?", say: "If it finishes a set, you can take it. Then throw one of yours." },
       { kind: "teach", title: "Pong or gang: from anybody", say: "Shout PONG! Loud loud. Doesn't matter who threw it.", groups: g("F F F") },
-      { kind: "teach", title: "Chi: only from your left", say: "Only the player just before you. The rest, you just look and cry.", groups: g("3s 4s 5s") },
-      { kind: "choice", id: "k1", ask: "The player opposite throws 5 bamboo. Can you chi?", groups: g("3s 4s"), options: YES_NO, answer: 1, why: "Chi only from the player before you, on your left." },
-      { kind: "choice", id: "k2", ask: "The player opposite throws Fa Cai. Can you pong?", groups: g("F F"), options: YES_NO, answer: 0, why: "Pong from anybody. Shout!" },
+      { kind: "teach", title: "Chi: only from your left", say: "Only the player just before you. The rest, you just look and cry.",
+        table: [{ who: "You", you: true, tiles: ["3s", "4s"] }, { who: "Cannot", tiles: [] }, { who: "Cannot", tiles: [] }, { who: "Can chi!", tiles: ["5s"] }] },
+      { kind: "choice", id: "k1", ask: "The player opposite throws this. Can you chi?", table: [{ who: "You", you: true, tiles: ["3s", "4s"] }, { who: "After you", tiles: [] }, { who: "Opposite", tiles: ["5s"] }, { who: "Before you", tiles: [] }], options: YES_NO, answer: 1, why: "Chi only from the player before you, on your left." },
+      { kind: "choice", id: "k2", ask: "The player opposite throws this. Can you pong?", table: [{ who: "You", you: true, tiles: ["F", "F"] }, { who: "After you", tiles: [] }, { who: "Opposite", tiles: ["F"] }, { who: "Before you", tiles: [] }], options: YES_NO, answer: 0, why: "Pong from anybody. Shout!" },
     ],
   },
   {
@@ -92,10 +98,14 @@ export const LESSONS: Lesson[] = [
     steps: [
       { kind: "teach", title: "Your seat gives you a wind", say: "Dealer is Dong. Going right: Nan, then Xi, then Bei.", seats: "wind" },
       { kind: "teach", title: "And a flower number", say: "Same order. Dong 1, Nan 2, Xi 3, Bei 4. You'll need this soon.", seats: "flower" },
-      { kind: "choice", id: "p1", ask: "You sit opposite the dealer. What's your wind?", options: [{ tile: "S" }, { tile: "W" }, { tile: "N" }], answer: 1, why: "Dealer is Dong, so opposite is Xi." },
+      { kind: "choice", id: "p1", ask: "What's your wind?",
+        table: [{ who: "You", you: true }, { who: "Dealer's left" }, { who: "Dealer", note: "Dong", tiles: ["E"] }, { who: "Dealer's right" }],
+        reveal: [{ who: "You", you: true, note: "Xi", tiles: ["W"] }, { who: "Dealer's left", note: "Bei", tiles: ["N"] }, { who: "Dealer", note: "Dong", tiles: ["E"] }, { who: "Dealer's right", note: "Nan", tiles: ["S"] }], options: [{ tile: "S" }, { tile: "W" }, { tile: "N" }], answer: 1, why: "Dealer is Dong, so opposite is Xi." },
       { kind: "teach", title: "Seats keep changing", say: "Dealer didn't win? Next player becomes dealer, and everybody's wind and number move. Always check!" },
       { kind: "teach", title: "The round has a wind too", say: "Everybody shares this one. The first round is Dong.", groups: g("E"), labels: ["Dong"] },
-      { kind: "choice", id: "p2", ask: "You were Nan. The dealer didn't win. Now you are?", options: [{ tile: "E" }, { tile: "S" }, { tile: "W" }], answer: 0, why: "Next player becomes dealer, and the dealer is always Dong." },
+      { kind: "choice", id: "p2", ask: "The dealer didn't win. What are you now?",
+        table: [{ who: "You", you: true, note: "Nan", tiles: ["S"] }, { who: "Xi", tiles: ["W"] }, { who: "Bei", tiles: ["N"] }, { who: "Dealer", note: "Dong", tiles: ["E"] }],
+        reveal: [{ who: "You, dealer!", you: true, note: "Dong", tiles: ["E"] }, { who: "Nan", tiles: ["S"] }, { who: "Xi", tiles: ["W"] }, { who: "Old dealer", note: "Bei", tiles: ["N"] }], options: [{ tile: "E" }, { tile: "S" }, { tile: "W" }], answer: 0, why: "Next player becomes dealer, and the dealer is always Dong." },
     ],
   },
   {
@@ -117,7 +127,8 @@ export const LESSONS: Lesson[] = [
       { kind: "teach", title: "Bonus tiles sit outside", say: "Draw a flower or animal? Show it, put it aside, take another tile. It's not one of your 14." },
       { kind: "teach", title: "Your own flower: 1 tai", say: "The number must match your seat. Anybody else's flower gives you nothing.", seats: "flower" },
       { kind: "teach", title: "Any animal: 1 tai", say: "Cat, rat, rooster, centipede. Doesn't matter where you sit.", bonus: [{ animal: "cat" }, { animal: "rat" }, { animal: "rooster" }, { animal: "centipede" }] },
-      { kind: "choice", id: "f4", ask: "You are Bei. Which flower gives you tai?", options: [{ bonus: { flower: 1 } }, { bonus: { flower: 2 } }, { bonus: { flower: 4 } }], answer: 2, why: "Dong 1, Nan 2, Xi 3, Bei 4. Flower 4 is yours." },
+      { kind: "choice", id: "f4", ask: "Which flower gives you tai?",
+        table: [{ who: "You", you: true, note: "Bei", tiles: ["N"] }, { who: "Dealer", note: "Dong", tiles: ["E"] }, { who: "Nan", tiles: ["S"] }, { who: "Xi", tiles: ["W"] }], options: [{ bonus: { flower: 1 } }, { bonus: { flower: 2 } }, { bonus: { flower: 4 } }], answer: 2, why: "Dong 1, Nan 2, Xi 3, Bei 4. Flower 4 is yours." },
       hu("f2", false, "2m 3m 4m 6p 6p 6p 3s 4s 5s 7s 8s 9s 9p 9p", "Flower 3 belongs to Xi. You are Nan, so still zero tai.", "S", [{ flower: 3 }]),
       hu("f3", true, "2m 3m 4m 6p 6p 6p 3s 4s 5s 7s 8s 9s 9p 9p", "Same hand, but the cat saves you with 1 tai.", "S", [{ animal: "cat" }]),
     ],

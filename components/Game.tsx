@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { judge, WIND_NAME, WINDS, type Hand, type Tile as TileCode } from "@/lib/mahjong";
-import { LESSONS, PRAISES, ROASTS, type Groups, type Lesson, type Question } from "@/lib/lessons";
+import { LESSONS, PRAISES, ROASTS, type Groups, type Lesson, type Question, type Table } from "@/lib/lessons";
 import { CERTS, earnedCerts, lessonsLeft, type Cert } from "@/lib/certs";
 import { Certificate } from "./Certificate";
 import { Leaderboard } from "./Leaderboard";
@@ -46,6 +46,31 @@ function LabelledTiles({ tiles, labels }: { tiles: TileCode[]; labels: string[] 
   );
 }
 
+/** Seats go bottom, right, top, left. */
+function AroundTable({ seats: [bottom, right, top, left] }: { seats: React.ReactNode[] }) {
+  return (
+    <div className="grid grid-cols-3 items-center gap-2">
+      <span />{top}<span />
+      {left}<div className="grid aspect-square place-items-center rounded-2xl bg-black/25 text-white/85">Table</div>{right}
+      <span />{bottom}<span />
+    </div>
+  );
+}
+
+function TableView({ table }: { table: Table }) {
+  return (
+    <AroundTable seats={table.map((s, seat) => (
+      <div key={seat} className={`w-full text-center leading-tight ${s.you ? "text-gold" : ""}`}>
+        <div className="flex justify-center gap-1">
+          {s.tiles ? s.tiles.map((t, i) => <Tile key={i} code={t} className="w-12" />) : <span className="tile grid! w-12 place-items-center text-3xl font-extrabold text-ink" aria-label="Unknown wind">?</span>}
+        </div>
+        <b className="block text-xl">{s.who}</b>
+        {s.note && <span className="text-lg">{s.note}</span>}
+      </div>
+    ))} />
+  );
+}
+
 const SEATS = { E: "Dealer", S: "Dealer's right", W: "Opposite", N: "Dealer's left" };
 
 function SeatMap({ show }: { show: "wind" | "flower" }) {
@@ -56,13 +81,7 @@ function SeatMap({ show }: { show: "wind" | "flower" }) {
       <span className="text-white/85">{SEATS[WINDS[i]]}</span>
     </div>
   );
-  return (
-    <div className="grid grid-cols-3 items-center gap-2">
-      <span />{seat(2)}<span />
-      {seat(3)}<div className="grid aspect-square place-items-center rounded-2xl bg-black/25 text-white/85">Table</div>{seat(1)}
-      <span />{seat(0)}<span />
-    </div>
-  );
+  return <AroundTable seats={[seat(0), seat(1), seat(2), seat(3)]} />;
 }
 
 function HandView({ hand }: { hand: Hand }) {
@@ -174,6 +193,7 @@ function Play({ lesson, scores, record, onDone, onQuit }: {
             <h2 className="text-center text-4xl font-extrabold text-balance">{step.title}</h2>
             {step.groups && (step.labels ? <LabelledTiles tiles={step.groups.flat()} labels={step.labels} /> : <TileGroups groups={step.groups} />)}
             {step.seats && <SeatMap show={step.seats} />}
+            {step.table && <TableView table={step.table} />}
             {step.bonus && <div className="flex justify-center gap-2">{step.bonus.map((b, i) => <BonusTile key={i} bonus={b} className="w-14" />)}</div>}
             <AhMa>{step.say}</AhMa>
           </>
@@ -181,6 +201,7 @@ function Play({ lesson, scores, record, onDone, onQuit }: {
           <>
             <h2 className="text-center text-4xl font-extrabold text-balance">{step.kind === "hu" ? "Can hu or not?" : step.ask}</h2>
             {step.kind === "hu" ? <HandView hand={step.hand} /> : step.groups && <TileGroups groups={step.groups} />}
+            {step.kind === "choice" && step.table && <TableView table={(shown?.right && step.reveal) || step.table} />}
           </>
         )}
       </div>
@@ -204,7 +225,7 @@ function Play({ lesson, scores, record, onDone, onQuit }: {
         <div className="flex justify-center gap-3 pb-4">
           {step.options.map((o, i) => (
             <button key={i} className="transition-transform hover:-translate-y-1 active:translate-y-0" onClick={() => answer(step, i)}>
-              {"tile" in o ? <Tile code={o.tile} className="w-18" /> : "bonus" in o && <BonusTile bonus={o.bonus} className="w-18" />}
+              {"tile" in o ? <><Tile code={o.tile} className="w-18" />{o.tile in WIND_NAME && <b className="text-xl">{WIND_NAME[o.tile as keyof typeof WIND_NAME]}</b>}</> : "bonus" in o && <BonusTile bonus={o.bonus} className="w-18" />}
             </button>
           ))}
         </div>
