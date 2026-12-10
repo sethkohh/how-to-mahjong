@@ -320,9 +320,23 @@ export default function Game() {
   useEffect(() => { setDone(JSON.parse(localStorage.getItem("done") ?? "[]")); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [screen]);
 
-  const home = () => setScreen({ at: "home" });
-  const play = (lesson: Lesson) => setScreen({ at: "play", lesson });
-  const showCert = (cert: Cert) => setScreen({ at: "cert", cert });
+  // Leaving home adds one history entry, so a phone's back swipe returns to the lessons instead of leaving the site.
+  useEffect(() => {
+    const showHome = () => setScreen({ at: "home" });
+    window.addEventListener("popstate", showHome);
+    return () => window.removeEventListener("popstate", showHome);
+  }, []);
+  // Switching screens first removes the button, so a double tap can't go back twice and leave the site.
+  const home = () => {
+    setScreen({ at: "home" });
+    window.history.back();
+  };
+  const leaveHome = (to: Screen) => {
+    if (screen.at === "home") window.history.pushState(null, "");
+    setScreen(to);
+  };
+  const play = (lesson: Lesson) => leaveHome({ at: "play", lesson });
+  const showCert = (cert: Cert) => leaveHome({ at: "cert", cert });
   const finish = (lesson: Lesson, correct: number) => {
     const all = [...new Set([...done, lesson.id])];
     localStorage.setItem("done", JSON.stringify(all));
