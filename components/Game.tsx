@@ -87,10 +87,11 @@ function Feedback({ q, right, line, score, onNext }: { q: Question; right: boole
   );
 }
 
-type Progress = Record<string, { at: number; correct: number } | undefined>;
-const readProgress = (): Progress => JSON.parse(localStorage.getItem("progress") ?? "{}");
+// Stores which questions were right, not a count, so editing a lesson can never inflate a saved score.
+type Progress = Record<string, { at: number; right: string[] } | undefined>;
+const readProgress = (): Progress => JSON.parse(localStorage.getItem("progress-v2") ?? "{}");
 const saveProgress = (lessonId: string, value: Progress[string]) =>
-  localStorage.setItem("progress", JSON.stringify({ ...readProgress(), [lessonId]: value }));
+  localStorage.setItem("progress-v2", JSON.stringify({ ...readProgress(), [lessonId]: value }));
 
 function Play({ lesson, scores, record, onDone, onQuit }: {
   lesson: Lesson; scores: Record<string, Score>;
@@ -98,23 +99,23 @@ function Play({ lesson, scores, record, onDone, onQuit }: {
 }) {
   // Only mounted after a tap, so localStorage is always available here.
   const [saved] = useState(() => readProgress()[lesson.id]);
-  const [at, setAt] = useState(saved?.at ?? 0);
-  const [correct, setCorrect] = useState(saved?.correct ?? 0);
+  const [at, setAt] = useState(Math.min(saved?.at ?? 0, lesson.steps.length - 1));
+  const [rightIds, setRightIds] = useState(saved?.right ?? []);
   const [result, setResult] = useState<{ right: boolean; line: string } | null>(null);
   const step = lesson.steps[at];
 
   const answer = (q: Question, picked: number) => {
     const right = isRight(q, picked);
     record(q.id, right);
-    if (right) setCorrect(correct + 1);
+    if (right) setRightIds([...new Set([...rightIds, q.id])]);
     setResult({ right, line: anyOf(right ? PRAISES : ROASTS) });
   };
   const next = () => {
     if (at + 1 === lesson.steps.length) {
       saveProgress(lesson.id, undefined);
-      return onDone(correct);
+      return onDone(lesson.steps.filter((s) => s.kind !== "teach" && rightIds.includes(s.id)).length);
     }
-    saveProgress(lesson.id, { at: at + 1, correct });
+    saveProgress(lesson.id, { at: at + 1, right: rightIds });
     setAt(at + 1);
     setResult(null);
     window.scrollTo(0, 0);
