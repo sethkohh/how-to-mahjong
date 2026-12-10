@@ -160,7 +160,7 @@ export const LESSONS: Lesson[] = [
 ];
 
 export const ROASTS = [
-  "Aiyo, like that also want to hu?",
+  "Aiyo, like that also can wrong?",
   "Like that you play with Ah Gong also lose.",
   "Wah, your eyes put where?",
   "Never mind. Next CNY you serve the drinks.",

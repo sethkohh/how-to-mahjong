@@ -88,7 +88,6 @@ function Retry({ line, onRetry }: { line: string; onRetry: () => void }) {
   return (
     <div role="status" className="pop space-y-3 rounded-3xl bg-blush p-5 text-ink">
       <p className="text-2xl font-extrabold">✗ {line}</p>
-      <p className="text-lg leading-snug">Not this one. Forgot already? Tap ← and look again.</p>
       <button autoFocus className="btn btn-red" onClick={onRetry}>Try again</button>
     </div>
   );
