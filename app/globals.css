@@ -52,4 +52,4 @@ button:focus-visible { outline: 4px solid var(--color-gold); outline-offset: 3px
   .live { animation: pulse 1.4s infinite; }
 }
 @keyframes pop { from { transform: translateY(14px); } }
-@keyframes deal { from { transform: translateY(-60px) rotate(-14deg); } }
+@keyframes deal { from { transform: translateY(-14px) rotate(-6deg); } }
