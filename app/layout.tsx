@@ -6,7 +6,7 @@ const baloo = Baloo_2({ variable: "--font-baloo", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "How to Mahjong",
-  description: "Can hu or not? Ah Ma teaches you Singapore mahjong from zero, and roasts you when you're wrong.",
+  description: "Can hu or not? Ah Ma teaches you Singapore mahjong from zero, roasts you, and gives you a PhD.",
 };
 export const viewport: Viewport = { themeColor: "#0b5d4b" };
 
