@@ -82,11 +82,21 @@ function isRight(q: Question, picked: number) {
   return q.kind === "choice" ? picked === q.answer : (picked === 0) === judge(q.hand).canHu;
 }
 
-function Feedback({ q, right, line, score, onNext }: { q: Question; right: boolean; line: string; score?: Score; onNext: () => void }) {
+function Retry({ line, onRetry }: { line: string; onRetry: () => void }) {
+  return (
+    <div role="status" className="pop space-y-3 rounded-3xl bg-blush p-5 text-ink">
+      <p className="text-2xl font-extrabold">✗ {line}</p>
+      <p className="text-lg leading-snug">Not this one. Forgot already? Tap ← and look again.</p>
+      <button autoFocus className="btn btn-red" onClick={onRetry}>Try again</button>
+    </div>
+  );
+}
+
+function Correct({ q, line, score, onNext }: { q: Question; line: string; score?: Score; onNext: () => void }) {
   const verdict = q.kind === "hu" ? judge(q.hand) : null;
   return (
-    <div role="status" className={`pop space-y-3 rounded-3xl p-5 text-ink ${right ? "bg-mint" : "bg-blush"}`}>
-      <p className="text-2xl font-extrabold">{right ? "✓ " : "✗ "}{line}</p>
+    <div role="status" className="pop space-y-3 rounded-3xl bg-mint p-5 text-ink">
+      <p className="text-2xl font-extrabold">✓ {line}</p>
       <p className="text-lg leading-snug">{q.why}</p>
       {verdict && "shape" in verdict && (
         <div className="flex flex-wrap gap-x-2.5 gap-y-2">
@@ -106,47 +116,55 @@ function Feedback({ q, right, line, score, onNext }: { q: Question; right: boole
   );
 }
 
-// Stores which questions were right, not a count, so editing a lesson can never inflate a saved score.
-type Progress = Record<string, { at: number; right: string[] } | undefined>;
-const readProgress = (): Progress => JSON.parse(localStorage.getItem("progress-v2") ?? "{}");
+// tries holds each question's first answer, which is the one that scores. Steps before reached are already solved.
+type LessonProgress = { at: number; reached: number; tries: Record<string, boolean> };
+type Progress = Record<string, LessonProgress | undefined>;
+const readProgress = (): Progress => JSON.parse(localStorage.getItem("progress-v3") ?? "{}");
 const saveProgress = (lessonId: string, value: Progress[string]) =>
-  localStorage.setItem("progress-v2", JSON.stringify({ ...readProgress(), [lessonId]: value }));
+  localStorage.setItem("progress-v3", JSON.stringify({ ...readProgress(), [lessonId]: value }));
 
 function Play({ lesson, scores, record, onDone, onQuit }: {
   lesson: Lesson; scores: Record<string, Score>;
   record: (id: string, ok: boolean) => void; onDone: (correct: number) => void; onQuit: () => void;
 }) {
   // Only mounted after a tap, so localStorage is always available here.
-  const [saved] = useState(() => readProgress()[lesson.id]);
-  const [at, setAt] = useState(Math.min(saved?.at ?? 0, lesson.steps.length - 1));
-  const [rightIds, setRightIds] = useState(saved?.right ?? []);
+  const [progress, setProgress] = useState<LessonProgress>(() => readProgress()[lesson.id] ?? { at: 0, reached: 0, tries: {} });
   const [result, setResult] = useState<{ right: boolean; line: string } | null>(null);
+  const { reached, tries } = progress;
+  const at = Math.min(progress.at, lesson.steps.length - 1);
   const step = lesson.steps[at];
+  const shown = result ?? (at < reached ? { right: true, line: "You got this one already." } : null);
 
+  const update = (change: Partial<LessonProgress>) => {
+    const all = { ...progress, ...change };
+    setProgress(all);
+    saveProgress(lesson.id, all);
+  };
+  const go = (to: number) => {
+    update({ at: to, reached: Math.max(reached, to) });
+    setResult(null);
+    window.scrollTo(0, 0);
+  };
   const answer = (q: Question, picked: number) => {
     const right = isRight(q, picked);
-    record(q.id, right);
-    if (right) setRightIds([...new Set([...rightIds, q.id])]);
+    if (!(q.id in tries)) record(q.id, right);
+    update({ tries: { [q.id]: right, ...tries }, reached: right ? Math.max(reached, at + 1) : reached });
     setResult({ right, line: anyOf(right ? PRAISES : ROASTS) });
   };
   const next = () => {
-    if (at + 1 === lesson.steps.length) {
-      saveProgress(lesson.id, undefined);
-      return onDone(lesson.steps.filter((s) => s.kind !== "teach" && rightIds.includes(s.id)).length);
-    }
-    saveProgress(lesson.id, { at: at + 1, right: rightIds });
-    setAt(at + 1);
-    setResult(null);
-    window.scrollTo(0, 0);
+    if (at + 1 < lesson.steps.length) return go(at + 1);
+    saveProgress(lesson.id, undefined);
+    onDone(lesson.steps.filter((s) => s.kind !== "teach" && tries[s.id]).length);
   };
 
   return (
     <div className="flex min-h-dvh flex-col gap-6 py-5">
       <div className="flex items-center gap-4">
-        <button onClick={onQuit} aria-label="Leave lesson" className="grid size-11 place-items-center text-3xl">✕</button>
+        <button onClick={() => go(at - 1)} aria-label="Go back" className={`grid size-11 place-items-center text-4xl ${at === 0 ? "invisible" : ""}`}>←</button>
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-black/25">
-          <div className="h-full rounded-full bg-gold transition-[width] duration-300" style={{ width: `${(100 * (at + (result ? 1 : 0))) / lesson.steps.length}%` }} />
+          <div className="h-full rounded-full bg-gold transition-[width] duration-300" style={{ width: `${(100 * (at + (shown?.right ? 1 : 0))) / lesson.steps.length}%` }} />
         </div>
+        <button onClick={onQuit} aria-label="Leave lesson" className="grid size-11 place-items-center text-3xl">✕</button>
       </div>
 
       <div key={at} className="pop flex flex-1 flex-col justify-center gap-7">
@@ -168,8 +186,10 @@ function Play({ lesson, scores, record, onDone, onQuit }: {
 
       {step.kind === "teach" ? (
         <button className="btn btn-red" onClick={next}>Got it</button>
-      ) : result ? (
-        <Feedback q={step} right={result.right} line={result.line} score={scores[step.id]} onNext={next} />
+      ) : shown?.right ? (
+        <Correct q={step} line={shown.line} score={scores[step.id]} onNext={next} />
+      ) : shown ? (
+        <Retry line={shown.line} onRetry={() => setResult(null)} />
       ) : step.kind === "hu" ? (
         <div className="grid gap-3">
           <button className="btn btn-red" onClick={() => answer(step, 0)}>HU! 🀄</button>
@@ -207,6 +227,7 @@ function Finish({ lesson, correct, next, onNext, onHome }: { lesson: Lesson; cor
       <div className="pop text-center">
         <p className="text-8xl font-extrabold text-gold">{correct}/{total}</p>
         <h2 className="mt-2 text-3xl font-extrabold">Lesson done!</h2>
+        <p className="text-lg">Right on the first try</p>
       </div>
       <AhMa>{ratio === 1 ? "Perfect. Finally, somebody to inherit my mahjong set." : ratio >= 0.6 ? "Not bad. Can join, but bring your own money." : "Aiyo. You pour the tea first, then try again."}</AhMa>
       <div className="grid gap-3">
