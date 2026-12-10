@@ -8,7 +8,7 @@ const add = (s: Score | undefined, ok: boolean): Score => ({
   correct: (s?.correct ?? 0) + (ok ? 1 : 0),
 });
 
-function playerId() {
+export function playerId() {
   let id = localStorage.getItem("player");
   if (!id) localStorage.setItem("player", (id = crypto.randomUUID()));
   return id;
