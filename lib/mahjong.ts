@@ -1,4 +1,5 @@
-// Tiles: "5m" characters, "5p" dots, "5s" bamboo, winds E S W N, dragons Z (red) F (green) B (white).
+// Tiles: "5m" characters, "5p" circles, "5s" bamboos, winds E S W N, dragons Z (Hong Zhong) F (Fa Cai) B (Bai Ban).
+// Rules follow https://thesmartlocal.com/read/mahjong-rules-singapore/
 export type Tile = string;
 export type Wind = "E" | "S" | "W" | "N";
 export type Animal = "cat" | "rat" | "rooster" | "centipede";
@@ -23,7 +24,7 @@ export type Verdict =
 
 export const WIND_NAME: Record<Wind, string> = { E: "East", S: "South", W: "West", N: "North" };
 const WINDS: Wind[] = ["E", "S", "W", "N"];
-const DRAGON_NAME: Record<string, string> = { Z: "Red dragon", F: "Green dragon", B: "White dragon" };
+const DRAGON_NAME: Record<string, string> = { Z: "Hong Zhong", F: "Fa Cai", B: "Bai Ban" };
 
 export const isSuited = (t: Tile) => t.length === 2;
 const suitOf = (t: Tile) => (isSuited(t) ? t[1] : null);
@@ -77,11 +78,17 @@ function countTai(shape: Shape, hand: Hand): Tai[] {
     if ("animal" in b) tai.push({ reason: `Animal: ${b.animal}`, value: 1 });
     else if (WINDS[b.flower - 1] === hand.seat) tai.push({ reason: `Your own flower (${b.flower})`, value: 1 });
   }
-  if (shape.melds.every((m) => m.kind === "pong")) tai.push({ reason: "All pongs", value: 2 });
+  if (shape.melds.every((m) => m.kind === "pong")) tai.push({ reason: "Pongpong Hu", value: 2 });
+
+  // Ping Hu: all chi, and the pair must not be a dragon or a wind that scores for you.
+  const eyes = shape.pair[0];
+  const plainEyes = !DRAGON_NAME[eyes] && eyes !== hand.seat && eyes !== hand.round;
+  if (plainEyes && shape.melds.every((m) => m.kind === "chi"))
+    tai.push(hand.bonus?.length ? { reason: "Smelly Ping Hu", value: 1 } : { reason: "Ping Hu", value: 4 });
 
   const suits = new Set(hand.tiles.map(suitOf));
   const honours = suits.delete(null);
-  if (suits.size === 1) tai.push(honours ? { reason: "Half flush", value: 2 } : { reason: "Full flush", value: 4 });
+  if (suits.size === 1) tai.push(honours ? { reason: "Half Colour", value: 2 } : { reason: "Full Colour", value: 4 });
   return tai;
 }
 
