@@ -240,7 +240,7 @@ function Home({ done, scores, players, onPick }: { done: string[]; scores: Recor
             <b>{done.length} of {LESSONS.length} lessons</b>
           </div>
         )}
-        <button className="btn btn-red" onClick={() => onPick(upNext)}>{done.length ? `Continue: ${upNext.title}` : "Teach me, Ah Ma"}</button>
+        <button className="btn btn-red" onClick={() => onPick(upNext)}>{done.length === 0 ? "Teach me, Ah Ma" : done.length < LESSONS.length ? `Continue: ${upNext.title}` : "Start again"}</button>
         {total.answers > 0 && (
           <p className="text-center text-lg">
             <span className="live" aria-hidden /> Live: <b>{total.answers.toLocaleString()}</b> answers{players > 1 && <> from <b>{players}</b>+ players</>}, <b>{percent(total)}%</b> correct
