@@ -6,7 +6,7 @@ const HONOUR: Record<string, [string, string]> = {
   E: ["東", INK.blue], S: ["南", INK.blue], W: ["西", INK.blue], N: ["北", INK.blue],
   Z: ["中", INK.red], F: ["發", INK.green],
 };
-const WINDS: Record<string, string> = { E: "East wind", S: "South wind", W: "West wind", N: "North wind", Z: "Hong Zhong", F: "Fa Cai", B: "Bai Ban" };
+const WINDS: Record<string, string> = { E: "Dong, East", S: "Nan, South", W: "Xi, West", N: "Bei, North", Z: "Hong Zhong", F: "Fa Cai", B: "Bai Ban" };
 const SUITS: Record<string, string> = { m: "characters", p: "circles", s: "bamboos" };
 
 type Ink = keyof typeof INK;

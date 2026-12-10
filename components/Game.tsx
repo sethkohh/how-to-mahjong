@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { judge, WIND_NAME, type Hand, type Tile as TileCode } from "@/lib/mahjong";
+import { judge, WIND_NAME, WINDS, type Hand, type Tile as TileCode } from "@/lib/mahjong";
 import { LESSONS, PRAISES, ROASTS, type Groups, type Lesson, type Question } from "@/lib/lessons";
 import { Leaderboard } from "./Leaderboard";
 import { BonusTile, Tile } from "./Tile";
@@ -44,10 +44,29 @@ function LabelledTiles({ tiles, labels }: { tiles: TileCode[]; labels: string[] 
   );
 }
 
+const SEATS = { E: "Dealer", S: "Dealer's right", W: "Opposite", N: "Dealer's left" };
+
+function SeatMap({ show }: { show: "wind" | "flower" }) {
+  const seat = (i: 0 | 1 | 2 | 3) => (
+    <div className="w-full text-center leading-tight">
+      {show === "wind" ? <Tile code={WINDS[i]} className="mx-auto w-12" /> : <BonusTile bonus={{ flower: (i + 1) as 1 | 2 | 3 | 4 }} className="mx-auto w-12" />}
+      <b className="block text-xl">{WIND_NAME[WINDS[i]]}{show === "flower" && ` = ${i + 1}`}</b>
+      <span className="text-white/85">{SEATS[WINDS[i]]}</span>
+    </div>
+  );
+  return (
+    <div className="grid grid-cols-3 items-center gap-2">
+      <span />{seat(2)}<span />
+      {seat(3)}<div className="grid aspect-square place-items-center rounded-2xl bg-black/25 text-white/85">Table</div>{seat(1)}
+      <span />{seat(0)}<span />
+    </div>
+  );
+}
+
 function HandView({ hand }: { hand: Hand }) {
   return (
     <div className="space-y-4">
-      <p className="text-center text-lg">You sit <b>{WIND_NAME[hand.seat]}</b>. The round is <b>{WIND_NAME[hand.round]}</b>.</p>
+      <p className="text-center text-lg">You are <b>{WIND_NAME[hand.seat]}</b> (number {WINDS.indexOf(hand.seat) + 1}). The round is <b>{WIND_NAME[hand.round]}</b>.</p>
       <div className="grid grid-cols-7 gap-1">{hand.tiles.map((t, i) => <Tile key={i} code={t} className="w-full" />)}</div>
       {!!hand.bonus?.length && (
         <div className="flex items-center justify-center gap-2">
@@ -135,6 +154,7 @@ function Play({ lesson, scores, record, onDone, onQuit }: {
           <>
             <h2 className="text-center text-4xl font-extrabold text-balance">{step.title}</h2>
             {step.groups && (step.labels ? <LabelledTiles tiles={step.groups.flat()} labels={step.labels} /> : <TileGroups groups={step.groups} />)}
+            {step.seats && <SeatMap show={step.seats} />}
             {step.bonus && <div className="flex justify-center gap-2">{step.bonus.map((b, i) => <BonusTile key={i} bonus={b} className="w-14" />)}</div>}
             <AhMa>{step.say}</AhMa>
           </>
@@ -190,6 +210,7 @@ function Finish({ lesson, correct, next, onNext, onHome }: { lesson: Lesson; cor
       </div>
       <AhMa>{ratio === 1 ? "Perfect. Finally, somebody to inherit my mahjong set." : ratio >= 0.6 ? "Not bad. Can join, but bring your own money." : "Aiyo. You pour the tea first, then try again."}</AhMa>
       <div className="grid gap-3">
+        {!next && <Leaderboard />}
         {next && <button className="btn btn-red" onClick={onNext}>Next: {next.title}</button>}
         <button className="btn btn-plain" onClick={share}>{copied ? "Copied!" : "Challenge a friend"}</button>
         <button className="min-h-11 text-lg font-bold underline" onClick={onHome}>All lessons</button>
@@ -210,7 +231,7 @@ function Home({ done, scores, players, onPick }: { done: string[]; scores: Recor
         <div className="grid grid-cols-9 gap-1" aria-hidden>
           {HERO.map((t, i) => <div key={i} className="deal" style={{ animationDelay: `${i * 70}ms` }}><Tile code={t} className="w-full" /></div>)}
         </div>
-        <AhMa>Come, Ah Ma teach you how to win. A few minutes only. Don&apos;t embarrass me.</AhMa>
+        <AhMa>Come, Ah Ma teach you how to win. From zero also can. Don&apos;t embarrass me.</AhMa>
         {done.length > 0 && (
           <div className="flex items-center gap-3">
             <div className="h-4 flex-1 overflow-hidden rounded-full bg-black/25">
@@ -226,10 +247,10 @@ function Home({ done, scores, players, onPick }: { done: string[]; scores: Recor
           </p>
         )}
       </header>
-      <Leaderboard />
       <ol className="space-y-3">
-        {LESSONS.map((l) => (
+        {LESSONS.map((l, i) => (
           <li key={l.id}>
+            {l.part !== LESSONS[i - 1]?.part && <h2 className="pt-4 pb-2 text-3xl font-extrabold text-gold">{l.part}</h2>}
             <button onClick={() => onPick(l)} className="flex w-full items-center gap-4 rounded-3xl bg-black/20 p-3 text-left transition-colors hover:bg-black/30">
               <Tile code={l.tile} className="w-12 shrink-0" />
               <span className="flex-1">
@@ -241,6 +262,7 @@ function Home({ done, scores, players, onPick }: { done: string[]; scores: Recor
           </li>
         ))}
       </ol>
+      {done.includes("final") && <Leaderboard />}
       <p className="text-center text-white/85">
         Rules based on <a className="underline" href="https://thesmartlocal.com/read/mahjong-rules-singapore/">TheSmartLocal&apos;s mahjong guide</a>. Every house counts tai differently, so ask before you play.
       </p>
