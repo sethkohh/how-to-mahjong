@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { judge, WIND_NAME, type Hand } from "@/lib/mahjong";
+import { judge, WIND_NAME, type Hand, type Tile as TileCode } from "@/lib/mahjong";
 import { LESSONS, PRAISES, ROASTS, type Groups, type Lesson, type Question } from "@/lib/lessons";
 import { Leaderboard } from "./Leaderboard";
 import { BonusTile, Tile } from "./Tile";
@@ -26,6 +26,19 @@ function TileGroups({ groups }: { groups: Groups }) {
     <div className="flex flex-wrap justify-center gap-x-4 gap-y-3">
       {groups.map((group, i) => (
         <div key={i} className="flex gap-1">{group.map((t, j) => <Tile key={j} code={t} className={size} />)}</div>
+      ))}
+    </div>
+  );
+}
+
+function LabelledTiles({ tiles, labels }: { tiles: TileCode[]; labels: string[] }) {
+  return (
+    <div className="flex flex-wrap justify-center gap-x-2 gap-y-3">
+      {tiles.map((t, i) => (
+        <div key={t} className="w-15 text-center">
+          <Tile code={t} className="w-full" />
+          <span className="block text-lg leading-tight font-bold">{labels[i]}</span>
+        </div>
       ))}
     </div>
   );
@@ -120,7 +133,7 @@ function Play({ lesson, scores, record, onDone, onQuit }: {
         {step.kind === "teach" ? (
           <>
             <h2 className="text-center text-4xl font-extrabold text-balance">{step.title}</h2>
-            {step.groups && <TileGroups groups={step.groups} />}
+            {step.groups && (step.labels ? <LabelledTiles tiles={step.groups.flat()} labels={step.labels} /> : <TileGroups groups={step.groups} />)}
             {step.bonus && <div className="flex justify-center gap-2">{step.bonus.map((b, i) => <BonusTile key={i} bonus={b} className="w-14" />)}</div>}
             <AhMa>{step.say}</AhMa>
           </>
@@ -196,7 +209,7 @@ function Home({ done, scores, players, onPick }: { done: string[]; scores: Recor
         <div className="grid grid-cols-9 gap-1" aria-hidden>
           {HERO.map((t, i) => <div key={i} className="deal" style={{ animationDelay: `${i * 70}ms` }}><Tile code={t} className="w-full" /></div>)}
         </div>
-        <AhMa>Come, Ah Ma teach you how to win. Three minutes only. Don&apos;t embarrass me.</AhMa>
+        <AhMa>Come, Ah Ma teach you how to win. A few minutes only. Don&apos;t embarrass me.</AhMa>
         {done.length > 0 && (
           <div className="flex items-center gap-3">
             <div className="h-4 flex-1 overflow-hidden rounded-full bg-black/25">
@@ -227,7 +240,9 @@ function Home({ done, scores, players, onPick }: { done: string[]; scores: Recor
           </li>
         ))}
       </ol>
-      <p className="text-center text-white/80">Singapore rules for beginners. Every house counts tai differently, so ask before you play.</p>
+      <p className="text-center text-white/85">
+        Rules based on <a className="underline" href="https://thesmartlocal.com/read/mahjong-rules-singapore/">TheSmartLocal&apos;s mahjong guide</a>. Every house counts tai differently, so ask before you play.
+      </p>
     </div>
   );
 }
